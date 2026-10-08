@@ -1,0 +1,60 @@
+:root {
+  /* Cool slate neutrals with a dark blue primary and a cyan-leaning accent */
+  --background: light-dark(
+    oklch(0.985 0.003 247.86),
+    oklch(0.175 0.014 264.4)
+  );
+  --foreground: light-dark(
+    oklch(0.3 0.032 260.03),
+    oklch(0.9 0.012 255.5)
+  );
+  --primary: light-dark(oklch(0.46 0.16 255), oklch(0.74 0.12 250));
+  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.03 255));
+  --muted: light-dark(oklch(0.955 0.006 255.5), oklch(0.235 0.018 264.4));
+  --muted-foreground: light-dark(
+    oklch(0.52 0.025 257.3),
+    oklch(0.7 0.022 257.4)
+  );
+  --accent: light-dark(oklch(0.56 0.11 228), oklch(0.78 0.1 222));
+  --accent-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0.03 240));
+  --interactive-background: color-mix(in oklab, var(--primary) 10%, transparent);
+  --interactive-border: color-mix(in oklab, var(--primary) 45%, var(--border));
+  --interactive-foreground: var(--foreground);
+  --destructive: light-dark(oklch(0.55 0.216 19.8), oklch(0.737 0.125 11.2));
+  --border: light-dark(oklch(0.91 0.01 255.5), oklch(1 0 0 / 12%));
+  --ring: light-dark(oklch(0.46 0.16 255), oklch(0.74 0.12 250));
+
+  color-scheme: light dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"],
+:root:has(#theme-toggle:checked) {
+  color-scheme: dark;
+}
+
+*,
+::before,
+::after,
+::backdrop,
+::file-selector-button {
+  border-color: var(--border);
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 0.25rem;
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}

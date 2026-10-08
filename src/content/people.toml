@@ -1,0 +1,10 @@
+[a-nau]
+id     = "a-nau"
+name   = "Alex Naumann"
+avatar = "/assets/icons/icon.png"
+bio    = "Autonomous Systems and Physical AI at NVIDIA"
+
+[a-nau.links]
+github        = "https://github.com/a-nau"
+linkedin      = "https://www.linkedin.com/in/alexander-naumann"
+googleScholar = "https://scholar.google.com/citations?user=wCcE6DAAAAAJ"

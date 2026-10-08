@@ -1,0 +1,182 @@
+# Single source of truth for the /projects page and the GitHub profile README
+# (https://github.com/a-nau). Order here is display order within a section.
+#
+# Fields:
+#   repo         owner/name on GitHub (stars, forks and activity load live in the browser)
+#   status       active (currently working on / maintaining) | earlier
+#   tags         one or more of: Autonomous Driving, Computer Vision,
+#                Web Development, Developer Tools (the first picks the icon)
+#   description  one or two sentences, inline Markdown allowed
+#   paper        title of the paper the code belongs to (optional)
+#   url          project page or live site (optional)
+#   pypi         PyPI package name -> downloads badge (optional)
+#   ci           workflow file in .github/workflows -> CI status badge (optional)
+#   colab        Google Colab link (optional)
+
+- id: alpagym
+  title: AlpaGym
+  repo: NVlabs/alpagym
+  status: active
+  tags: [Autonomous Driving]
+  description: >-
+    Reinforcement-learning framework for end-to-end autonomous-driving policies:
+    trains policies in closed loop in the AlpaSim simulator, with Cosmos-RL for
+    distributed rollouts and training.
+  url: https://developer.nvidia.com/blog/how-to-post-train-autonomous-vehicle-models-in-closed-loop-with-nvidia-alpamayo/
+
+- id: tampar
+  title: TAMPAR
+  repo: a-nau/tampar
+  status: earlier
+  tags: [Computer Vision]
+  description: Tampering detection for parcel logistics.
+  paper: "TAMPAR: Visual Tampering Detection for Parcel Logistics in Postal Supply Chains (WACV '24)"
+  url: https://a-nau.github.io/tampar
+  ci: CI.yml
+
+- id: cuberefine-r-cnn
+  title: CubeRefine R-CNN
+  repo: a-nau/CubeRefine-R-CNN
+  status: earlier
+  tags: [Computer Vision]
+  description: Architecture for 3D reconstruction of potentially damaged parcels.
+  paper: "Parcel3D: Shape Reconstruction From Single RGB Images for Applications in Transportation Logistics (CVPRW '23)"
+  url: https://a-nau.github.io/parcel3d/
+
+- id: lanelet2anchors
+  title: lanelet2anchors
+  repo: FelixHertlein/lanelet2anchors
+  status: earlier
+  tags: [Autonomous Driving]
+  description: "`pip` package for the generation of diverse map-based anchor paths."
+  paper: "Lanelet2 for nuScenes: Enabling Spatial Semantic Relationships and Diverse Map-based Anchor Paths (CVPRW '23)"
+  pypi: lanelet2anchors
+
+- id: synthetic-dataset-generation
+  title: Synthetic Dataset Generator
+  repo: a-nau/synthetic-dataset-generation
+  status: earlier
+  tags: [Computer Vision]
+  description: Synthetic instance segmentation dataset generation.
+  paper: "Scrape, Cut, Paste and Learn: Automated Dataset Generation Applied to Parcel Logistics (ICMLA '22)"
+  url: https://a-nau.github.io/parcel2d/
+  ci: CI.yml
+
+- id: easy-image-scraping
+  title: Easy Image Scraping
+  repo: a-nau/easy-image-scraping
+  status: earlier
+  tags: [Computer Vision, Web Development]
+  description: Image scraping from Google, Bing, Baidu and Yahoo.
+  paper: "Scrape, Cut, Paste and Learn: Automated Dataset Generation Applied to Parcel Logistics (ICMLA '22)"
+  url: https://a-nau.github.io/parcel2d/
+  ci: docker_build.yml
+
+- id: image-selection-and-cnn-training
+  title: CNN Training with Detectron2
+  repo: a-nau/image-selection-and-cnn-training
+  status: earlier
+  tags: [Computer Vision]
+  description: CNN training with Detectron2, including GitHub CI.
+  paper: "Scrape, Cut, Paste and Learn: Automated Dataset Generation Applied to Parcel Logistics (ICMLA '22)"
+  url: https://a-nau.github.io/parcel2d/
+  ci: CI.yml
+
+- id: plane-segmentation-refinement
+  title: Plane Segmentation Refinement
+  repo: a-nau/Plane-Segmentation-Refinement
+  status: earlier
+  tags: [Computer Vision]
+  description: Segment cuboid-shaped objects (e.g. parcels) without task-specific training.
+  paper: "Refined Plane Segmentation for Cuboid-Shaped Objects by Leveraging Edge Detection (ICMLA '20)"
+  ci: test.yml
+
+- id: research-code-template-python
+  title: Research Code Template
+  repo: a-nau/research-code-template-python
+  status: earlier
+  tags: [Developer Tools]
+  description: Minimal template for publishing research code.
+
+- id: allocentric-vs-egocentric-pose
+  title: Allocentric vs. Egocentric Pose
+  repo: a-nau/allocentric_vs_egocentric_pose
+  status: earlier
+  tags: [Computer Vision]
+  description: Short notebook that visualizes and explains the difference between the allocentric and egocentric pose of an object.
+  colab: https://colab.research.google.com/drive/1bCdd_R4Hj4YIXyoXGd6E_CZ1N-Uo_Th4?usp=sharing
+
+- id: conference-deadlines
+  title: Conference Deadlines
+  repo: a-nau/conference-deadlines
+  status: earlier
+  tags: [Web Development]
+  description: >-
+    Key contributor to [aideadlin.es](https://aideadlin.es)
+    ([paperswithcode/ai-deadlines](https://github.com/paperswithcode/ai-deadlines)) in collaboration
+    with Papers With Code; maintaining my own fork that supports filtering by ranking.
+  url: https://deadlines.info
+
+- id: markdownslides
+  title: Markdownslides
+  repo: a-nau/markdownslides
+  status: earlier
+  tags: [Web Development]
+  description: Markdown-based slides hosted with GitHub Pages.
+
+- id: password-protected-website-template
+  title: Password-Protected Website
+  repo: a-nau/password-protected-website-template
+  status: earlier
+  tags: [Web Development]
+  description: Template to create and host a simple password-protected website with GitHub Pages.
+  ci: encrypt_with_assets.yml
+
+- id: yaml2pyclass
+  title: yaml2pyclass
+  repo: a-nau/yaml2pyclass
+  status: earlier
+  tags: [Developer Tools]
+  description: Code generator that produces a Python class from a YAML input file, as a `pip` package.
+  pypi: yaml2pyclass
+  ci: test.yaml
+
+- id: pdf-link-checker
+  title: pdf-link-checker
+  repo: a-nau/pdf-link-checker
+  status: earlier
+  tags: [Developer Tools]
+  description: GitHub Action and CLI tool to automatically check all links in a PDF for dead or broken links.
+  url: https://github.com/marketplace/actions/pdf-link-checker
+  pypi: pdflinkchecker-cli
+  ci: test.yml
+
+- id: latex-devcontainer
+  title: latex-devcontainer
+  repo: a-nau/latex-devcontainer
+  status: earlier
+  tags: [Developer Tools]
+  description: Hassle-free usage of LaTeX in VS Code using Devcontainers.
+
+- id: autohotkey-gui-and-commands
+  title: AutoHotKey GUI and Commands
+  repo: a-nau/AutoHotKey-GUI-and-Commands
+  status: earlier
+  tags: [Developer Tools]
+  description: Easy usage of shortcuts for Windows with AutoHotKey.
+
+- id: python-cuda-envs
+  title: Python CUDA Envs
+  repo: a-nau/python-cuda-envs
+  status: earlier
+  tags: [Developer Tools]
+  description: Scripts to automatically map a specific CUDA version to a Conda Python environment.
+  ci: ci.yaml
+
+- id: logging-extended
+  title: Logging Extended
+  repo: a-nau/Logging-Extended
+  status: earlier
+  tags: [Developer Tools]
+  description: Extension to the standard Python logging package that facilitates tracking with Git and provides decorators for messages.
+  ci: test.yaml

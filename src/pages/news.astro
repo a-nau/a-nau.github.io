@@ -1,0 +1,15 @@
+---
+import { getLatestUpdates } from "@/lib/updates"
+import CommonLayout from "@/layouts/CommonLayout.astro"
+import UpdatesTimeline from "@/components/timeline/UpdatesTimeline.astro"
+
+const updates = await getLatestUpdates()
+---
+
+<CommonLayout
+  title="News"
+  breadcrumbs={[{ label: "News", icon: "update" }]}
+  prose={false}
+>
+  <UpdatesTimeline renderedUpdates={updates} />
+</CommonLayout>

@@ -1,0 +1,1398 @@
+---
+/**
+ * Decorative top-down robots around the profile header: autonomous cars,
+ * a quadruped and humanoids (see AGENTS).
+ *
+ * Each agent picks a random goal, plans a route there on a grid of the free
+ * space (A*, then straightened with line-of-sight checks) and follows it.
+ * Any gap at least as wide as the agent is traversable, so they squeeze
+ * through narrow spaces and go straight through them. Legged robots turn on
+ * the spot; the car slows down to turn. Faint dots show a multimodal
+ * trajectory prediction for the robots and a dashed line the car's plan.
+ *
+ * Purely visual (aria-hidden, no pointer events); static for
+ * prefers-reduced-motion and paused while off-screen or in a background tab.
+ */
+
+/** Which robots to show. Sprites face +x; the script steers them. */
+const AGENTS: { type: "car" | "quadruped" | "humanoid"; variant?: "accent" }[] = [
+  { type: "car" },
+  { type: "car", variant: "accent" },
+  { type: "quadruped" },
+  { type: "humanoid" },
+  { type: "humanoid" },
+  { type: "humanoid" },
+]
+---
+
+<div class="header-agents" aria-hidden="true" data-header-agents>
+  <svg class="agent-overlay" data-agent-overlay></svg>
+
+  {AGENTS.map(({ type, variant }) => (
+      <div class="agent" data-agent={type} data-variant={variant}>
+        <span class="agent-dizzy"></span>
+        {type === "car" && (
+            <svg viewBox="-20 -11 40 22" width="38" height="21">
+              <g class="car-wheels">
+                <rect x="-14" y="-10.5" width="7" height="3" rx="1.2" />
+                <rect x="7" y="-10.5" width="7" height="3" rx="1.2" />
+                <rect x="-14" y="7.5" width="7" height="3" rx="1.2" />
+                <rect x="7" y="7.5" width="7" height="3" rx="1.2" />
+              </g>
+              <rect class="agent-body" x="-18" y="-8.5" width="36" height="17" rx="5.5" />
+              <rect class="agent-glass" x="3" y="-6.5" width="6.5" height="13" rx="2.2" />
+              <rect class="agent-glass" x="-13.5" y="-5.5" width="4" height="11" rx="1.6" />
+              <rect class="car-light" x="16" y="-6.5" width="1.6" height="3" rx="0.6" />
+              <rect class="car-light" x="16" y="3.5" width="1.6" height="3" rx="0.6" />
+      <rect class="car-tail" x="-18.4" y="-6.5" width="1.4" height="3" rx="0.6" />
+      <rect class="car-tail" x="-18.4" y="3.5" width="1.4" height="3" rx="0.6" />
+              <circle class="agent-sensor" cx="-3" cy="0" r="2.6" />
+              <circle class="car-lidar" cx="-3" cy="0" r="4.6" />
+            </svg>
+          )}
+        {type === "quadruped" && (
+            <svg viewBox="-19 -11 38 22" width="34" height="20">
+              <g class="agent-leg leg-a">
+                <rect class="leg-upper" x="7" y="-10" width="3.2" height="6" rx="1.6" />
+                <circle class="leg-foot" cx="9.6" cy="-9.4" r="1.7" />
+              </g>
+              <g class="agent-leg leg-b">
+                <rect class="leg-upper" x="7" y="4" width="3.2" height="6" rx="1.6" />
+                <circle class="leg-foot" cx="9.6" cy="9.4" r="1.7" />
+              </g>
+              <g class="agent-leg leg-b">
+                <rect class="leg-upper" x="-10.2" y="-10" width="3.2" height="6" rx="1.6" />
+                <circle class="leg-foot" cx="-7.6" cy="-9.4" r="1.7" />
+              </g>
+              <g class="agent-leg leg-a">
+                <rect class="leg-upper" x="-10.2" y="4" width="3.2" height="6" rx="1.6" />
+                <circle class="leg-foot" cx="-7.6" cy="9.4" r="1.7" />
+              </g>
+              <g class="quad-body">
+                <rect class="agent-body" x="-13.5" y="-5.6" width="25" height="11.2" rx="4.6" />
+                <circle class="agent-dark" cx="8.6" cy="-4.4" r="2.2" />
+                <circle class="agent-dark" cx="8.6" cy="4.4" r="2.2" />
+                <circle class="agent-dark" cx="-8.6" cy="-4.4" r="2.2" />
+                <circle class="agent-dark" cx="-8.6" cy="4.4" r="2.2" />
+                <rect class="agent-glass" x="-7" y="-2.6" width="11" height="5.2" rx="1.8" />
+                <rect class="agent-dark" x="10.5" y="-4.2" width="6.8" height="8.4" rx="3.2" />
+                <circle class="agent-sensor" cx="15.6" cy="-1.9" r="0.9" />
+                <circle class="agent-sensor" cx="15.6" cy="1.9" r="0.9" />
+              </g>
+            </svg>
+          )}
+        {type === "humanoid" && (
+            <svg viewBox="-10 -10 20 20" width="18" height="18">
+              <g class="agent-leg leg-a"><ellipse cx="0" cy="-2.9" rx="3.4" ry="1.6" /></g>
+              <g class="agent-leg leg-b"><ellipse cx="0" cy="2.9" rx="3.4" ry="1.6" /></g>
+              <g class="agent-arm leg-b"><ellipse cx="0" cy="-7.4" rx="2.3" ry="1.4" /></g>
+              <g class="agent-arm leg-a"><ellipse cx="0" cy="7.4" rx="2.3" ry="1.4" /></g>
+              <ellipse class="agent-body" cx="-0.4" cy="0" rx="3.8" ry="6.4" />
+              <circle class="agent-dark" cx="0.5" cy="0" r="3.3" />
+              <rect class="agent-sensor" x="2.2" y="-1.9" width="1.4" height="3.8" rx="0.7" />
+            </svg>
+          )}
+      </div>
+    ))}
+</div>
+
+<style>
+  /* Colors follow the header backdrop: silver car, white robots with dark
+     joints and visors, NVIDIA-green lidar and sensors. Light sprites get a
+     thin outline so they stay visible on the light background. */
+  .header-agents {
+    --agent-main: oklch(0.95 0.005 250);
+    --agent-dark: oklch(0.3 0.015 260);
+    --agent-glass: oklch(0.38 0.03 250);
+    /* NVIDIA green */
+    --agent-sensor: #76b900;
+    --agent-outline: oklch(0.55 0.02 255 / 0.55);
+
+    position: absolute;
+    /* Extend a little past the content column so there is room beside the avatar */
+    inset: 0 calc(-1 * var(--grid-gutter));
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Silver car */
+  .agent[data-agent="car"] {
+    --agent-main: oklch(0.83 0.01 250);
+  }
+
+  /* Second car in dark graphite, so the two are easy to tell apart */
+  .agent[data-variant="accent"] {
+    --agent-main: oklch(0.42 0.015 260);
+    --agent-glass: oklch(0.25 0.02 260);
+    --agent-outline: oklch(0.3 0.015 260 / 0.6);
+  }
+
+  :global([data-theme="dark"]) .header-agents,
+  :global(:root:has(#theme-toggle:checked)) .header-agents {
+    --agent-main: oklch(0.88 0.008 250);
+    --agent-dark: oklch(0.42 0.015 260);
+    --agent-outline: transparent;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .header-agents {
+      --agent-main: oklch(0.88 0.008 250);
+      --agent-dark: oklch(0.42 0.015 260);
+      --agent-outline: transparent;
+    }
+  }
+
+  .agent-overlay {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .agent-overlay :global(.prediction-dot) {
+    fill: var(--agent-sensor);
+  }
+
+  .agent-overlay :global(.ego-plan) {
+    fill: none;
+    stroke: var(--agent-sensor);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+    opacity: 0.28;
+  }
+
+  .agent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    will-change: transform;
+
+    &.is-placed {
+      opacity: 0.9;
+    }
+
+    svg {
+      display: block;
+      overflow: visible;
+    }
+  }
+
+  .agent-body {
+    fill: var(--agent-main);
+    stroke: var(--agent-outline);
+    stroke-width: 0.8;
+  }
+
+  .agent-glass {
+    fill: var(--agent-glass);
+  }
+
+  .agent-dark,
+  .car-wheels,
+  .agent-leg {
+    fill: var(--agent-dark);
+  }
+
+  .leg-upper {
+    fill: color-mix(in oklab, var(--agent-dark) 70%, var(--agent-main));
+  }
+
+  .agent-arm {
+    fill: var(--agent-main);
+    stroke: var(--agent-outline);
+    stroke-width: 0.6;
+  }
+
+  .agent-sensor {
+    fill: var(--agent-sensor);
+  }
+
+  .car-tail {
+    fill: oklch(0.6 0.2 25);
+  }
+
+  .car-light {
+    fill: oklch(0.92 0.12 95);
+  }
+
+  .car-lidar {
+    fill: none;
+    stroke: var(--agent-sensor);
+    stroke-width: 0.8;
+    stroke-dasharray: 3 4;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lidar-spin 1.2s linear infinite;
+  }
+
+  /* Walk cycle: the script swings diagonal leg pairs (and arms) in opposite
+     phase, driven by the distance actually covered, so limbs move slowly
+     when the robot creeps and settle when it stops. */
+
+  /* Cartoon crash: a starburst at the contact point, the robots wobble and
+     little stars circle above them while they recover */
+  .agent-overlay :global(.crash-burst) {
+    fill: oklch(0.86 0.17 85);
+    stroke: oklch(0.68 0.19 45);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: crash-burst 0.8s ease-out forwards;
+  }
+
+  .agent-dizzy {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: 26px;
+    block-size: 26px;
+    margin: -13px 0 0 -13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+
+    &::before,
+    &::after {
+      position: absolute;
+      color: oklch(0.8 0.16 85);
+      font-size: 8px;
+      line-height: 1;
+      content: "✦";
+    }
+
+    &::before {
+      inset: 0 auto auto 50%;
+    }
+
+    &::after {
+      inset: auto 50% 0 auto;
+    }
+  }
+
+  .agent.is-crashed .agent-dizzy {
+    opacity: 1;
+    animation: lidar-spin 0.7s linear infinite;
+  }
+
+  .agent.is-crashed svg {
+    animation: wobble 0.18s ease-in-out infinite alternate;
+  }
+
+  @keyframes crash-burst {
+    0% {
+      opacity: 1;
+      transform: scale(0.2) rotate(0deg);
+    }
+
+    35% {
+      opacity: 1;
+      transform: scale(1.25) rotate(12deg);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1) rotate(18deg);
+    }
+  }
+
+  @keyframes wobble {
+    from {
+      transform: rotate(-9deg);
+    }
+
+    to {
+      transform: rotate(9deg);
+    }
+  }
+
+  @keyframes lidar-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .car-lidar {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  type Vec = { x: number; y: number }
+  type Obstacle =
+    | { kind: "circle"; x: number; y: number; r: number }
+    | { kind: "rect"; left: number; top: number; right: number; bottom: number }
+
+  interface AgentSpec {
+    /** Cruise speed in px/s */
+    speed: number
+    /** Max turn rate in rad/s */
+    turnRate: number
+    /** Half of the agent's width: the narrowest gap it fits through is twice this */
+    halfWidth: number
+    /** Half of the agent's length, used for spacing between agents */
+    halfLength: number
+    /** Legged robots turn on the spot; the car has to keep rolling to turn */
+    turnsInPlace: boolean
+    /** Leg animation period at cruise speed, in s (0 = no legs) */
+    stepPeriod: number
+    /** Show predicted future positions (dots) rather than a planned path */
+    predicted: boolean
+  }
+
+  const SPECS: Record<string, AgentSpec> = {
+    car: {
+      speed: 36,
+      turnRate: 1.6,
+      halfWidth: 10,
+      halfLength: 18,
+      turnsInPlace: false,
+      stepPeriod: 0,
+      predicted: false,
+    },
+    quadruped: {
+      speed: 26,
+      turnRate: 3,
+      halfWidth: 9,
+      halfLength: 15,
+      turnsInPlace: true,
+      stepPeriod: 0.26,
+      predicted: true,
+    },
+    humanoid: {
+      speed: 16,
+      turnRate: 3.4,
+      halfWidth: 7,
+      halfLength: 7,
+      turnsInPlace: true,
+      stepPeriod: 0.4,
+      predicted: true,
+    },
+  }
+
+  /** Clearance kept around the avatar and text, in px */
+  const OBSTACLE_PADDING = 2
+  /** Planning grid resolution, in px */
+  const CELL = 4
+
+  /** How far ahead the car's plan is drawn, in s */
+  const PLAN_HORIZON = 1.3
+  /** Prediction horizon for the robots, in s */
+  const PREDICTION_HORIZON = 1.1
+  const PREDICTION_DOTS = 5
+  /** Chance that an agent doesn't notice another one in its way (→ crash) */
+  const CRASH_CHANCE = 0.85
+  /** Minimum time between crashes, in s */
+  const CRASH_COOLDOWN = 8
+  /** How long crashed agents stay dazed, in s */
+  const CRASH_RECOVERY = 1.8
+
+  /** Alternative modes branch off the most likely one with these yaw rates (rad/s) */
+  const ALTERNATIVE_YAW_RATES = [0.9, -0.9]
+
+  interface Agent {
+    el: HTMLElement
+    spec: AgentSpec
+    /** Breaks ties when two agents block each other: the lower one gives way */
+    priority: number
+    pos: Vec
+    heading: number
+    speed: number
+    turning: boolean
+    goal: Vec | null
+    path: Vec[]
+    pathIndex: number
+    /** Time spent on the current waypoint, to catch orbiting */
+    waypointTime: number
+    pauseFor: number
+    lookAt: number | null
+    /** Seconds left of backing away from another agent */
+    backOffFor: number
+    blockedBy: Agent | null
+    blockedFor: number
+    /** Last agent seen ahead, to roll the "not paying attention" dice once per encounter */
+    lastSeen: Agent | null
+    /** Clock time an agent was last seen ahead; an encounter ends after a quiet gap */
+    lastSeenAt: number
+    inattentive: boolean
+    crashedFor: number
+    bounce: Vec
+    spin: number
+    progressTimer: number
+    progressFrom: Vec
+    /** Walk cycle phase (in cycles) and current swing amplitude (0..1) */
+    gait: number
+    gaitAmplitude: number
+    lastPose: { x: number; y: number; heading: number }
+    legsA: SVGGElement[]
+    legsB: SVGGElement[]
+    body: SVGGElement | null
+    /** 0..1: how visible the alternative prediction modes currently are */
+    multimodal: number
+    multimodalTarget: number
+    multimodalTimer: number
+    visible: boolean
+    dots: SVGCircleElement[][]
+    plan: SVGPolylineElement | null
+  }
+
+  const rand = (min: number, max: number) => min + Math.random() * (max - min)
+  const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y)
+  const angleDiff = (a: number, b: number) =>
+    Math.atan2(Math.sin(b - a), Math.cos(b - a))
+
+  /** Signed distance from p to the obstacle surface and the outward normal */
+  function distanceTo(p: Vec, o: Obstacle): { d: number; n: Vec } {
+    if (o.kind === "circle") {
+      const dx = p.x - o.x
+      const dy = p.y - o.y
+      const len = Math.hypot(dx, dy) || 1
+      return { d: len - o.r, n: { x: dx / len, y: dy / len } }
+    }
+    const cx = Math.min(Math.max(p.x, o.left), o.right)
+    const cy = Math.min(Math.max(p.y, o.top), o.bottom)
+    const dx = p.x - cx
+    const dy = p.y - cy
+    const len = Math.hypot(dx, dy)
+    if (len > 0) return { d: len, n: { x: dx / len, y: dy / len } }
+    // Inside the rectangle: push out through the nearest edge
+    const edges = [
+      { d: p.x - o.left, n: { x: -1, y: 0 } },
+      { d: o.right - p.x, n: { x: 1, y: 0 } },
+      { d: p.y - o.top, n: { x: 0, y: -1 } },
+      { d: o.bottom - p.y, n: { x: 0, y: 1 } },
+    ]
+    const nearest = edges.reduce((a, b) => (b.d < a.d ? b : a))
+    return { d: -nearest.d, n: nearest.n }
+  }
+
+  /** Tight box around the rendered text of an element (not its full block width) */
+  function textRect(el: Element): DOMRect {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rect = range.getBoundingClientRect()
+    return rect.width > 0 ? rect : el.getBoundingClientRect()
+  }
+
+  /** Minimal binary min-heap for A* */
+  class Heap {
+    private items: { key: number; value: number }[] = []
+    get size() {
+      return this.items.length
+    }
+    push(value: number, key: number) {
+      const items = this.items
+      items.push({ key, value })
+      let i = items.length - 1
+      while (i > 0) {
+        const parent = (i - 1) >> 1
+        if (items[parent].key <= items[i].key) break
+        ;[items[parent], items[i]] = [items[i], items[parent]]
+        i = parent
+      }
+    }
+    pop(): number {
+      const items = this.items
+      const top = items[0].value
+      const last = items.pop()!
+      if (items.length > 0) {
+        items[0] = last
+        let i = 0
+        for (;;) {
+          const l = 2 * i + 1
+          const r = l + 1
+          let m = i
+          if (l < items.length && items[l].key < items[m].key) m = l
+          if (r < items.length && items[r].key < items[m].key) m = r
+          if (m === i) break
+          ;[items[m], items[i]] = [items[i], items[m]]
+          i = m
+        }
+      }
+      return top
+    }
+  }
+
+  function init(field: HTMLElement): () => void {
+    const header = field.parentElement!
+    const overlay = field.querySelector<SVGSVGElement>("[data-agent-overlay]")!
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    const SVG_NS = "http://www.w3.org/2000/svg"
+
+    let width = 0
+    let height = 0
+    let obstacles: Obstacle[] = []
+    let cols = 0
+    let rows = 0
+    /** Distance from each grid cell center to the nearest obstacle or wall */
+    let gridClearance = new Float32Array(0)
+
+    /** Distance from p to the nearest obstacle surface or field edge */
+    function clearanceAt(p: Vec): number {
+      let min = Math.min(p.x, p.y, width - p.x, height - p.y)
+      for (const o of obstacles) min = Math.min(min, distanceTo(p, o).d)
+      return min
+    }
+
+    function measure() {
+      const box = field.getBoundingClientRect()
+      width = box.width
+      height = box.height
+      const toLocal = (r: DOMRect): Obstacle => ({
+        kind: "rect",
+        left: r.left - box.left - OBSTACLE_PADDING,
+        top: r.top - box.top - OBSTACLE_PADDING,
+        right: r.right - box.left + OBSTACLE_PADDING,
+        bottom: r.bottom - box.top + OBSTACLE_PADDING,
+      })
+
+      obstacles = []
+      const avatar = header.querySelector("[data-slot='profile-avatar']")
+      if (avatar) {
+        const r = avatar.getBoundingClientRect()
+        obstacles.push({
+          kind: "circle",
+          x: r.left - box.left + r.width / 2,
+          y: r.top - box.top + r.height / 2,
+          r: r.width / 2 + OBSTACLE_PADDING,
+        })
+      }
+      header
+        .querySelectorAll(
+          ".profile-heading > *, .profile-meta > *, .profile-content > :not(.profile-heading, .profile-meta)",
+        )
+        .forEach((el) => obstacles.push(toLocal(textRect(el))))
+
+      cols = Math.max(1, Math.ceil(width / CELL))
+      rows = Math.max(1, Math.ceil(height / CELL))
+      gridClearance = new Float32Array(cols * rows)
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          gridClearance[r * cols + c] = clearanceAt({
+            x: (c + 0.5) * CELL,
+            y: (r + 0.5) * CELL,
+          })
+        }
+      }
+      overlay.setAttribute("viewBox", `0 0 ${width} ${height}`)
+    }
+
+    const cellOf = (p: Vec) => ({
+      c: Math.min(cols - 1, Math.max(0, Math.floor(p.x / CELL))),
+      r: Math.min(rows - 1, Math.max(0, Math.floor(p.y / CELL))),
+    })
+    const centerOf = (i: number): Vec => ({
+      x: ((i % cols) + 0.5) * CELL,
+      y: (Math.floor(i / cols) + 0.5) * CELL,
+    })
+
+    /** Other agents as temporary obstacles for planning around them */
+    function otherAgentsAsBlockers(agent: Agent): Obstacle[] {
+      return agents
+        .filter((o) => o !== agent && o.visible)
+        .map((o) => ({
+          kind: "circle",
+          x: o.pos.x,
+          y: o.pos.y,
+          r: o.spec.halfWidth + 4,
+        }))
+    }
+
+    /**
+     * True if the straight segment a→b keeps at least `halfWidth` clearance.
+     * Blockers within `ignoreNear` of `a` are skipped, so an agent that is
+     * already close to another one can still plan its way out.
+     */
+    function lineIsFree(a: Vec, b: Vec, halfWidth: number, blockers: Obstacle[], origin: Vec) {
+      const steps = Math.ceil(dist(a, b) / 2)
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps
+        const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+        if (clearanceAt(p) < halfWidth) return false
+        if (dist(p, origin) > 14) {
+          for (const o of blockers) if (distanceTo(p, o).d < halfWidth) return false
+        }
+      }
+      return true
+    }
+
+    /**
+     * A* over the grid cells with enough clearance for the agent, preferring
+     * the middle of corridors, then straightened by skipping waypoints that
+     * are in direct line of sight.
+     */
+    function planPath(agent: Agent, goal: Vec, blockers: Obstacle[] = []): Vec[] | null {
+      const hw = agent.spec.halfWidth
+      const s = cellOf(agent.pos)
+      const nearStart = (i: number) =>
+        Math.abs((i % cols) - s.c) <= 3 && Math.abs(Math.floor(i / cols) - s.r) <= 3
+      const blocked = (i: number) => {
+        // Near the start, accept a little less room and ignore other agents,
+        // so an agent that got squeezed or crowded can still plan its way out
+        if (nearStart(i)) return gridClearance[i] < hw - 3
+        if (gridClearance[i] < hw) return true
+        if (blockers.length === 0) return false
+        const p = centerOf(i)
+        return blockers.some((o) => distanceTo(p, o).d < hw)
+      }
+      const g = cellOf(goal)
+      const start = s.r * cols + s.c
+      const target = g.r * cols + g.c
+      if (blocked(target)) return null
+
+      const cost = new Float32Array(cols * rows).fill(Infinity)
+      const from = new Int32Array(cols * rows).fill(-1)
+      const heap = new Heap()
+      cost[start] = 0
+      heap.push(start, 0)
+      const moves = [
+        [1, 0, 1],
+        [-1, 0, 1],
+        [0, 1, 1],
+        [0, -1, 1],
+        [1, 1, Math.SQRT2],
+        [1, -1, Math.SQRT2],
+        [-1, 1, Math.SQRT2],
+        [-1, -1, Math.SQRT2],
+      ]
+      let expanded = 0
+      while (heap.size > 0 && expanded++ < 40000) {
+        const i = heap.pop()
+        if (i === target) break
+        const c = i % cols
+        const r = Math.floor(i / cols)
+        for (const [dc, dr, len] of moves) {
+          const nc = c + dc
+          const nr = r + dr
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue
+          const j = nr * cols + nc
+          if (blocked(j)) continue
+          // Slightly prefer cells with more room, so routes run down the middle of gaps
+          const step = len * (1 + 3 / (1 + Math.max(gridClearance[j] - hw, 0)))
+          const next = cost[i] + step
+          if (next < cost[j]) {
+            cost[j] = next
+            from[j] = i
+            heap.push(j, next + Math.hypot(nc - g.c, nr - g.r))
+          }
+        }
+      }
+      if (from[target] === -1 && target !== start) return null
+
+      const cells: Vec[] = []
+      for (let i = target; i !== -1 && i !== start; i = from[i]) cells.push(centerOf(i))
+      cells.reverse()
+      if (cells.length === 0) return null
+      cells[cells.length - 1] = goal
+
+      // String pulling: keep only waypoints that break line of sight
+      const path: Vec[] = []
+      let anchor = agent.pos
+      let k = 0
+      while (k < cells.length) {
+        let far = k
+        while (
+          far + 1 < cells.length &&
+          lineIsFree(anchor, cells[far + 1], hw, blockers, agent.pos)
+        ) {
+          far++
+        }
+        path.push(cells[far])
+        anchor = cells[far]
+        k = far + 1
+      }
+      return path
+    }
+
+    /**
+     * Random free goal, preferably far away. The car prefers goals roughly
+     * ahead of it, so it keeps driving instead of making tight U-turns.
+     */
+    function pickGoal(agent: Agent): Vec | null {
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const p = { x: rand(0, width), y: rand(0, height) }
+        const minDistance = attempt < 50 ? 120 : 40
+        if (clearanceAt(p) < agent.spec.halfWidth + 3 || dist(p, agent.pos) <= minDistance) {
+          continue
+        }
+        // Keep goals spread out: away from where the others are and are heading
+        if (
+          attempt < 60 &&
+          agents.some(
+            (o) =>
+              o !== agent &&
+              o.visible &&
+              ((o.goal && dist(p, o.goal) < 100) || dist(p, o.pos) < 50),
+          )
+        ) {
+          continue
+        }
+        if (!agent.spec.turnsInPlace && attempt < 50) {
+          const bearing = Math.atan2(p.y - agent.pos.y, p.x - agent.pos.x)
+          if (Math.abs(angleDiff(agent.heading, bearing)) > Math.PI / 2) continue
+        }
+        return p
+      }
+      return null
+    }
+
+    /**
+     * Give a straightened route some natural curvature: bend each longer
+     * segment sideways by a random amount (less, or none, where there is no
+     * room, so narrow passages stay straight) and smooth it with a
+     * Catmull-Rom spline. Falls back to the straight route if the curve
+     * would cut into an obstacle.
+     */
+    function curvePath(agent: Agent, path: Vec[], blockers: Obstacle[]): Vec[] {
+      const hw = agent.spec.halfWidth
+      const controls: Vec[] = [agent.pos]
+      let from = agent.pos
+      for (const to of path) {
+        const len = dist(from, to)
+        if (len > 50) {
+          const nx = -(to.y - from.y) / len
+          const ny = (to.x - from.x) / len
+          const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+          let amplitude = rand(-1, 1) * Math.min(18, len * 0.18)
+          for (let tries = 0; tries < 3 && amplitude !== 0; tries++) {
+            const bend = { x: mid.x + nx * amplitude, y: mid.y + ny * amplitude }
+            if (
+              clearanceAt(bend) >= hw + 2 &&
+              lineIsFree(from, bend, hw, blockers, agent.pos) &&
+              lineIsFree(bend, to, hw, blockers, agent.pos)
+            ) {
+              controls.push(bend)
+              break
+            }
+            amplitude = tries === 1 ? 0 : amplitude / 2
+          }
+        }
+        controls.push(to)
+        from = to
+      }
+
+      // Catmull-Rom through the control points, sampled every ~8 px
+      const smooth: Vec[] = []
+      for (let i = 0; i < controls.length - 1; i++) {
+        const p0 = controls[Math.max(i - 1, 0)]
+        const p1 = controls[i]
+        const p2 = controls[i + 1]
+        const p3 = controls[Math.min(i + 2, controls.length - 1)]
+        const samples = Math.max(1, Math.ceil(dist(p1, p2) / 8))
+        for (let k = 1; k <= samples; k++) {
+          const t = k / samples
+          const t2 = t * t
+          const t3 = t2 * t
+          const point = {
+            x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+            y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+          }
+          if (clearanceAt(point) < hw - 0.5) return controls.slice(1)
+          smooth.push(point)
+        }
+      }
+      return smooth
+    }
+
+    function newRoute(agent: Agent, avoidOthers = false): boolean {
+      const others = avoidOthers ? otherAgentsAsBlockers(agent) : []
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const goal = pickGoal(agent)
+        if (!goal) break
+        // If there is no way around the others (e.g. several agents in one
+        // narrow strip), plan through them and rely on yielding on the way
+        const blockers = attempt < 5 ? others : []
+        const path = planPath(agent, goal, blockers)
+        if (path && path.length > 0) {
+          agent.goal = goal
+          agent.path = curvePath(agent, path, blockers)
+          agent.pathIndex = 0
+          agent.waypointTime = 0
+          agent.blockedFor = 0
+          return true
+        }
+      }
+      // Nowhere to go right now: wait a moment and try again
+      agent.path = []
+      agent.pauseFor = rand(0.4, 1)
+      return false
+    }
+
+    const agents: Agent[] = [
+      ...field.querySelectorAll<HTMLElement>("[data-agent]"),
+    ].map((el) => ({
+      el,
+      // Slightly different speeds so robots of the same kind don't move in lockstep
+      spec: {
+        ...SPECS[el.dataset.agent!],
+        speed: SPECS[el.dataset.agent!].speed * rand(0.85, 1.15),
+      },
+      priority: Math.random(),
+      pos: { x: 0, y: 0 },
+      heading: rand(-Math.PI, Math.PI),
+      speed: 0,
+      turning: false,
+      goal: null,
+      path: [],
+      pathIndex: 0,
+      waypointTime: 0,
+      pauseFor: rand(0, 1.5),
+      lookAt: null,
+      backOffFor: 0,
+      blockedBy: null,
+      blockedFor: 0,
+      lastSeen: null,
+      lastSeenAt: -Infinity,
+      inattentive: false,
+      crashedFor: 0,
+      bounce: { x: 0, y: 0 },
+      spin: 0,
+      progressTimer: 0,
+      progressFrom: { x: 0, y: 0 },
+      gait: 0,
+      gaitAmplitude: 0,
+      lastPose: { x: 0, y: 0, heading: 0 },
+      legsA: [...el.querySelectorAll<SVGGElement>(".leg-a")],
+      legsB: [...el.querySelectorAll<SVGGElement>(".leg-b")],
+      body: el.querySelector<SVGGElement>(".quad-body"),
+      multimodal: 0,
+      multimodalTarget: 0,
+      multimodalTimer: rand(3, 8),
+      visible: false,
+      dots: [],
+      plan: null,
+    }))
+
+    // Prediction overlay elements
+    overlay.replaceChildren()
+    for (const agent of agents) {
+      if (agent.spec.predicted) {
+        agent.dots = [0, ...ALTERNATIVE_YAW_RATES].map(() =>
+          Array.from({ length: PREDICTION_DOTS }, () => {
+            const dot = document.createElementNS(SVG_NS, "circle")
+            dot.setAttribute("class", "prediction-dot")
+            dot.setAttribute("r", "1.2")
+            dot.style.opacity = "0"
+            overlay.append(dot)
+            return dot
+          }),
+        )
+      } else {
+        agent.plan = document.createElementNS(SVG_NS, "polyline")
+        agent.plan.setAttribute("class", "ego-plan")
+        overlay.append(agent.plan)
+      }
+    }
+
+    /** Drop each agent at a random free spot (rejection sampling) */
+    function place() {
+      for (const agent of agents) {
+        agent.visible = false
+        for (let attempt = 0; attempt < 300; attempt++) {
+          const p = { x: rand(0, width), y: rand(0, height) }
+          const free =
+            clearanceAt(p) > agent.spec.halfLength &&
+            agents.every((other) => !other.visible || dist(other.pos, p) > 60)
+          if (free) {
+            agent.pos = p
+            agent.progressFrom = { ...p }
+            agent.visible = true
+            break
+          }
+        }
+        agent.path = []
+        agent.el.classList.toggle("is-placed", agent.visible)
+        render(agent)
+      }
+    }
+
+    /** Swing amplitude of the feet/arms in px at full stride */
+    const STEP_SWING = 2.6
+
+    function render(agent: Agent, dt = 0) {
+      agent.el.style.transform = `translate(${agent.pos.x}px, ${agent.pos.y}px) translate(-50%, -50%) rotate(${agent.heading}rad)`
+      if (!agent.spec.stepPeriod) return
+
+      // Advance the walk cycle by the distance actually covered (turning on
+      // the spot counts as a little distance too), so the limbs never move
+      // faster than the robot does
+      const moved = Math.hypot(agent.pos.x - agent.lastPose.x, agent.pos.y - agent.lastPose.y)
+      const turned = Math.abs(angleDiff(agent.lastPose.heading, agent.heading)) * 6
+      agent.lastPose = { x: agent.pos.x, y: agent.pos.y, heading: agent.heading }
+      const stride = agent.spec.speed * agent.spec.stepPeriod * 2
+      const travel = Math.min(moved + turned, stride * 0.25)
+      agent.gait = (agent.gait + travel / stride) % 1
+
+      // Swing amplitude follows how fast the robot moves; at a standstill the
+      // limbs ease back to a neutral pose
+      const pace = dt > 0 ? Math.min(1, travel / dt / (agent.spec.speed * 0.6)) : 0
+      agent.gaitAmplitude += (pace - agent.gaitAmplitude) * Math.min(1, dt * 6)
+      const swing = Math.sin(agent.gait * Math.PI * 2) * STEP_SWING * agent.gaitAmplitude
+      for (const leg of agent.legsA) leg.setAttribute("transform", `translate(${swing.toFixed(2)} 0)`)
+      for (const leg of agent.legsB) leg.setAttribute("transform", `translate(${(-swing).toFixed(2)} 0)`)
+      agent.body?.setAttribute(
+        "transform",
+        `translate(0 ${(Math.cos(agent.gait * Math.PI * 4) * 0.35 * agent.gaitAmplitude).toFixed(2)})`,
+      )
+    }
+
+    /** Point at distance `ahead` along the remaining route (null past its end) */
+    function alongPath(agent: Agent, ahead: number): Vec | null {
+      let from = agent.pos
+      for (let i = agent.pathIndex; i < agent.path.length; i++) {
+        const to = agent.path[i]
+        const seg = dist(from, to)
+        if (ahead <= seg) {
+          const t = seg > 0 ? ahead / seg : 0
+          return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
+        }
+        ahead -= seg
+        from = to
+      }
+      return null
+    }
+
+    function drawPredictions(agent: Agent, dt: number) {
+      const moving = agent.visible && agent.speed > 4 && !agent.turning
+
+      // Car: only the next ~1.3 s of its plan
+      if (agent.plan) {
+        const points: Vec[] = []
+        if (moving) {
+          const horizon = agent.speed * PLAN_HORIZON
+          for (let d = 0; d <= horizon; d += 4) {
+            const p = alongPath(agent, d)
+            if (!p) break
+            points.push(p)
+          }
+        }
+        agent.plan.setAttribute(
+          "points",
+          points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+        )
+        return
+      }
+
+      // Robots: the most likely future always (faint); now and then two very
+      // faint alternative modes fade in for a few seconds
+      agent.multimodalTimer -= dt
+      if (agent.multimodalTimer <= 0) {
+        const showing = agent.multimodalTarget > 0
+        agent.multimodalTarget = showing ? 0 : 1
+        agent.multimodalTimer = showing ? rand(6, 14) : rand(1.5, 3.5)
+      }
+      agent.multimodal += (agent.multimodalTarget - agent.multimodal) * Math.min(1, dt * 2)
+
+      const stepTime = PREDICTION_HORIZON / PREDICTION_DOTS
+      // Most likely mode: follows the actual route
+      const likely: Vec[] = []
+      for (let k = 1; k <= PREDICTION_DOTS; k++) {
+        const p = alongPath(agent, agent.speed * stepTime * k)
+        if (!p) break
+        likely.push(p)
+      }
+
+      agent.dots.forEach((dots, m) => {
+        const yawRate = m === 0 ? 0 : ALTERNATIVE_YAW_RATES[m - 1]
+        const strength = m === 0 ? 0.32 : 0.14 * agent.multimodal
+        let pos = { ...agent.pos }
+        let heading = agent.heading
+        let cut = false
+        dots.forEach((dot, k) => {
+          let next: Vec | null = m === 0 ? (likely[k] ?? null) : null
+          if (m !== 0) {
+            // Alternatives share the first step with the likely mode, then diverge
+            heading += (k === 0 ? 0 : yawRate) * stepTime
+            next = {
+              x: pos.x + Math.cos(heading) * agent.speed * stepTime,
+              y: pos.y + Math.sin(heading) * agent.speed * stepTime,
+            }
+          }
+          if (!next || clearanceAt(next) < agent.spec.halfWidth * 0.5) cut = true
+          if (next) pos = next
+          const fade = 1 - k / PREDICTION_DOTS
+          const opacity = moving && !cut ? strength * fade : 0
+          dot.setAttribute("cx", pos.x.toFixed(1))
+          dot.setAttribute("cy", pos.y.toFixed(1))
+          dot.style.opacity = opacity.toFixed(3)
+        })
+      })
+    }
+
+    /** The first other agent directly in front of this one, if close */
+    function agentAhead(agent: Agent): Agent | null {
+      const forward = { x: Math.cos(agent.heading), y: Math.sin(agent.heading) }
+      let nearest: Agent | null = null
+      let nearestDistance = Infinity
+      for (const other of agents) {
+        if (other === agent || !other.visible) continue
+        const dx = other.pos.x - agent.pos.x
+        const dy = other.pos.y - agent.pos.y
+        // Only agents actually in the lane ahead count, so passing beside one is fine
+        const along = dx * forward.x + dy * forward.y
+        const lateral = Math.abs(dx * forward.y - dy * forward.x)
+        const range = agent.spec.halfLength + other.spec.halfLength + 8
+        const lane = agent.spec.halfWidth + other.spec.halfWidth + 3
+        if (along > 0 && along < range && lateral < lane && along < nearestDistance) {
+          nearest = other
+          nearestDistance = along
+        }
+      }
+      return nearest
+    }
+
+    /** Keep the agent out of obstacles, off other agents and inside the field */
+    function constrain(agent: Agent) {
+      const { spec } = agent
+      for (const o of obstacles) {
+        const { d, n } = distanceTo(agent.pos, o)
+        const overlap = spec.halfWidth - d
+        if (overlap > 0) {
+          agent.pos.x += n.x * overlap
+          agent.pos.y += n.y * overlap
+        }
+      }
+      for (const other of agents) {
+        if (other === agent || !other.visible) continue
+        const d = dist(agent.pos, other.pos) || 1
+        const overlap = spec.halfWidth + other.spec.halfWidth - d
+        if (overlap > 0) {
+          agent.pos.x += ((agent.pos.x - other.pos.x) / d) * overlap * 0.5
+          agent.pos.y += ((agent.pos.y - other.pos.y) / d) * overlap * 0.5
+        }
+      }
+      agent.pos.x = Math.min(Math.max(agent.pos.x, spec.halfWidth), width - spec.halfWidth)
+      agent.pos.y = Math.min(Math.max(agent.pos.y, spec.halfWidth), height - spec.halfWidth)
+    }
+
+    let clock = 0
+    // Counting from 0 means no crash in the first CRASH_COOLDOWN seconds after load
+    let lastCrashAt = 0
+    /** Seconds without the other agent ahead before an encounter counts as over */
+    const ENCOUNTER_GAP = 3
+
+    function crash(a: Agent, b: Agent) {
+      lastCrashAt = clock
+      const contact = { x: (a.pos.x + b.pos.x) / 2, y: (a.pos.y + b.pos.y) / 2 }
+      const d = dist(a.pos, b.pos) || 1
+      const nx = (a.pos.x - b.pos.x) / d
+      const ny = (a.pos.y - b.pos.y) / d
+      for (const [agent, sign] of [[a, 1], [b, -1]] as const) {
+        agent.crashedFor = CRASH_RECOVERY
+        agent.inattentive = false
+        agent.speed = 0
+        agent.path = []
+        agent.backOffFor = 0
+        agent.pauseFor = 0
+        agent.bounce = { x: nx * sign * 45, y: ny * sign * 45 }
+        agent.spin = rand(-4, 4)
+        agent.el.classList.add("is-crashed")
+      }
+
+      // Starburst at the contact point
+      const points = Array.from({ length: 16 }, (_, i) => {
+        const angle = (i / 16) * Math.PI * 2
+        const radius = i % 2 === 0 ? 10 : 4.5
+        return `${(contact.x + Math.cos(angle) * radius).toFixed(1)},${(contact.y + Math.sin(angle) * radius).toFixed(1)}`
+      })
+      const burst = document.createElementNS(SVG_NS, "polygon")
+      burst.setAttribute("class", "crash-burst")
+      burst.setAttribute("points", points.join(" "))
+      overlay.append(burst)
+      setTimeout(() => burst.remove(), 900)
+    }
+
+    function step(agent: Agent, dt: number) {
+      const { spec } = agent
+      agent.turning = false
+
+      // Dazed after a crash: bounce apart, spin a little, then carry on
+      if (agent.crashedFor > 0) {
+        agent.crashedFor -= dt
+        const decay = Math.exp(-4 * dt)
+        agent.pos.x += agent.bounce.x * dt
+        agent.pos.y += agent.bounce.y * dt
+        agent.bounce = { x: agent.bounce.x * decay, y: agent.bounce.y * decay }
+        agent.heading += agent.spin * dt
+        agent.spin *= decay
+        constrain(agent)
+        if (agent.crashedFor <= 0) {
+          agent.el.classList.remove("is-crashed")
+          newRoute(agent, true)
+        }
+        return
+      }
+
+      // Giving way: back up slowly, then take a different route around the other agent.
+      // The car steers while reversing (a small three-point turn) so it ends up
+      // facing away from whatever blocked it.
+      if (agent.backOffFor > 0) {
+        agent.backOffFor -= dt
+        agent.speed += (-spec.speed * 0.45 - agent.speed) * Math.min(1, dt * 4)
+        if (!spec.turnsInPlace && agent.blockedBy) {
+          const bearing = Math.atan2(
+            agent.blockedBy.pos.y - agent.pos.y,
+            agent.blockedBy.pos.x - agent.pos.x,
+          )
+          const away = angleDiff(agent.heading, bearing) > 0 ? -1 : 1
+          agent.heading += away * spec.turnRate * 0.6 * dt
+        }
+        agent.pos.x += Math.cos(agent.heading) * agent.speed * dt
+        agent.pos.y += Math.sin(agent.heading) * agent.speed * dt
+        constrain(agent)
+        if (agent.backOffFor <= 0) {
+          agent.speed = 0
+          newRoute(agent, true)
+        }
+        return
+      }
+
+      // Waiting at a goal (and maybe looking around)
+      if (agent.pauseFor > 0) {
+        agent.pauseFor -= dt
+        agent.speed += (0 - agent.speed) * Math.min(1, dt * 6)
+        if (agent.lookAt !== null && spec.turnsInPlace) {
+          const diff = angleDiff(agent.heading, agent.lookAt)
+          const limit = spec.turnRate * 0.5 * dt
+          agent.heading += Math.max(-limit, Math.min(limit, diff))
+          agent.turning = Math.abs(diff) > 0.05
+        }
+        if (agent.pauseFor <= 0) {
+          agent.lookAt = null
+          newRoute(agent, true)
+          agent.progressTimer = 0
+          agent.progressFrom = { ...agent.pos }
+        }
+        return
+      }
+      if (agent.path.length === 0) {
+        newRoute(agent, true)
+        return
+      }
+
+      // Waypoint following
+      let waypoint = agent.path[agent.pathIndex]
+      const isLast = agent.pathIndex === agent.path.length - 1
+      const reach = isLast ? 4 : spec.turnsInPlace ? 3 : 10
+      agent.waypointTime += dt
+      if (dist(agent.pos, waypoint) < reach || agent.waypointTime > 6) {
+        if (isLast) {
+          // Arrived: pause; legged robots sometimes look around
+          agent.path = []
+          agent.goal = null
+          agent.pauseFor = spec.turnsInPlace ? rand(0.6, 2.6) : rand(0.2, 1.2)
+          agent.lookAt =
+            spec.turnsInPlace && Math.random() < 0.6 ? agent.heading + rand(-2, 2) : null
+          return
+        }
+        agent.pathIndex++
+        agent.waypointTime = 0
+        waypoint = agent.path[agent.pathIndex]
+      }
+
+      // Another agent in the way: wait. In a standoff (both blocking each
+      // other) the lower-priority one gives way by backing up and rerouting;
+      // otherwise wait a moment and plan a route around it.
+      const seen = agentAhead(agent)
+      // Decide once per encounter whether the agent notices the other one.
+      // The decision sticks while the encounter lasts, even if the other agent
+      // briefly drops out of the lane ahead, so an inattentive agent really
+      // drives into it instead of braking at the last moment.
+      if (agent.inattentive && clock - agent.lastSeenAt > ENCOUNTER_GAP) {
+        agent.inattentive = false
+      }
+      if (seen) {
+        const newEncounter =
+          seen !== agent.lastSeen || clock - agent.lastSeenAt > ENCOUNTER_GAP
+        if (newEncounter) {
+          agent.inattentive =
+            seen.crashedFor <= 0 &&
+            clock - lastCrashAt > CRASH_COOLDOWN &&
+            Math.random() < CRASH_CHANCE
+        }
+        agent.lastSeen = seen
+        agent.lastSeenAt = clock
+      }
+      const ahead = agent.inattentive ? null : seen
+      agent.blockedBy = ahead
+      agent.blockedFor = ahead ? agent.blockedFor + dt : 0
+      if (ahead) {
+        const standoff = ahead.blockedBy === agent
+        if (standoff && agent.priority < ahead.priority && agent.blockedFor > 0.3) {
+          agent.backOffFor = rand(0.5, 1)
+          agent.blockedFor = 0
+          agent.path = []
+          return
+        }
+        // A car can't turn on the spot, so it reverses out instead of
+        // replanning: a new route would still start right at the blocker
+        if (!spec.turnsInPlace) {
+          if (agent.blockedFor > 1) {
+            agent.backOffFor = rand(0.7, 1.2)
+            agent.blockedFor = 0
+            agent.path = []
+            return
+          }
+        } else if (agent.blockedFor > (standoff ? 1.6 : 0.9)) {
+          newRoute(agent, true)
+          return
+        }
+      }
+
+      // Steering: robots turn on the spot for sharp turns; the car slows
+      // down so its turning circle fits, but never stops to turn
+      const desired = Math.atan2(waypoint.y - agent.pos.y, waypoint.x - agent.pos.x)
+      const diff = angleDiff(agent.heading, desired)
+      let targetSpeed = ahead ? 0 : spec.speed
+      if (spec.turnsInPlace) {
+        if (Math.abs(diff) > 0.7) {
+          targetSpeed = 0
+          agent.turning = true
+        } else {
+          targetSpeed *= Math.cos(diff)
+        }
+      } else if (targetSpeed > 0) {
+        const toWaypoint = dist(agent.pos, waypoint)
+        const neededRadius = toWaypoint / (2 * Math.max(Math.sin(Math.abs(diff)), 0.05))
+        targetSpeed = Math.min(
+          targetSpeed,
+          Math.max(neededRadius * spec.turnRate, spec.speed * 0.25),
+        )
+      }
+      // A car can only turn while rolling: full steering from 40% of cruise speed
+      const turnScale = spec.turnsInPlace
+        ? 1
+        : Math.min(1, Math.max(agent.speed / (spec.speed * 0.4), 0.3))
+      const maxTurn = spec.turnRate * turnScale * dt
+      if (spec.turnsInPlace || agent.speed > 1) {
+        agent.heading += Math.max(-maxTurn, Math.min(maxTurn, diff))
+      }
+      agent.speed += (targetSpeed - agent.speed) * Math.min(1, dt * 3)
+
+      agent.pos.x += Math.cos(agent.heading) * agent.speed * dt
+      agent.pos.y += Math.sin(agent.heading) * agent.speed * dt
+      // A crash elsewhere in the meantime restarts the cooldown: then the
+      // agent notices in time after all
+      if (agent.inattentive && clock - lastCrashAt <= CRASH_COOLDOWN) {
+        agent.inattentive = false
+      }
+      if (agent.inattentive) {
+        for (const other of agents) {
+          if (other === agent || !other.visible || other.crashedFor > 0) continue
+          if (dist(agent.pos, other.pos) < spec.halfWidth + other.spec.halfWidth + 1) {
+            crash(agent, other)
+            return
+          }
+        }
+      }
+      constrain(agent)
+
+      // Stuck detection: no real progress for a while → new goal
+      agent.progressTimer += dt
+      if (agent.progressTimer > 3) {
+        if (dist(agent.pos, agent.progressFrom) < 10 && !agent.turning) {
+          newRoute(agent, true)
+        }
+        agent.progressTimer = 0
+        agent.progressFrom = { ...agent.pos }
+      }
+    }
+
+    measure()
+    place()
+    if (reducedMotion) return () => {}
+
+    let frame = 0
+    let last = 0
+    let onScreen = true
+
+    function loop(now: number) {
+      const dt = Math.min((now - last) / 1000, 0.05)
+      last = now
+      clock += dt
+      for (const agent of agents) {
+        if (!agent.visible) continue
+        step(agent, dt)
+        render(agent, dt)
+        drawPredictions(agent, dt)
+      }
+      frame = requestAnimationFrame(loop)
+    }
+
+    function start() {
+      if (frame || !onScreen || document.hidden) return
+      last = performance.now()
+      frame = requestAnimationFrame(loop)
+    }
+
+    function stop() {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+
+    const intersection = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      if (onScreen) start()
+      else stop()
+    })
+    intersection.observe(field)
+
+    let resizeFrame = 0
+    const resize = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeFrame)
+      resizeFrame = requestAnimationFrame(() => {
+        measure()
+        if (agents.some((a) => a.visible && clearanceAt(a.pos) < a.spec.halfWidth - 4)) {
+          place()
+        }
+        for (const agent of agents) agent.path = []
+      })
+    })
+    resize.observe(header)
+
+    const onVisibility = () => (document.hidden ? stop() : start())
+    document.addEventListener("visibilitychange", onVisibility)
+
+    start()
+
+    return () => {
+      stop()
+      cancelAnimationFrame(resizeFrame)
+      intersection.disconnect()
+      resize.disconnect()
+      document.removeEventListener("visibilitychange", onVisibility)
+      overlay.replaceChildren()
+    }
+  }
+
+  let cleanup: (() => void) | undefined
+  let generation = 0
+
+  function teardown() {
+    generation++
+    cleanup?.()
+    cleanup = undefined
+  }
+
+  function setup() {
+    teardown()
+    const current = generation
+    const field = document.querySelector<HTMLElement>("[data-header-agents]")
+    if (!field) return
+    // Wait for fonts so text obstacles are measured at their final size
+    document.fonts.ready.then(() => {
+      if (current === generation && field.isConnected) cleanup = init(field)
+    })
+  }
+
+  document.addEventListener("astro:page-load", setup)
+  document.addEventListener("astro:before-swap", teardown)
+</script>

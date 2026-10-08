@@ -1,0 +1,66 @@
+---
+import type { ProcessedPublication } from "@/types"
+
+import { PROFILE } from "@site-config"
+import { loadAllPublications } from "@/lib/publications/loader"
+import CommonLayout from "@/layouts/CommonLayout.astro"
+import CardGroup from "@/components/base/card/CardGroup.astro"
+import Section from "@/components/layout/Section.astro"
+import PubCard from "@/components/publications/PubCard.astro"
+
+const ggScholarUrl =
+  typeof PROFILE.links.googleScholar === "object"
+    ? PROFILE.links.googleScholar?.href
+    : PROFILE.links.googleScholar
+
+const { publicationsByYear, years } = await loadAllPublications()
+---
+
+<CommonLayout
+  title="Publications"
+  description="Peer-reviewed papers and preprints."
+  breadcrumbs={[{ label: "Publications", icon: "research" }]}
+  prose={false}
+  celestial
+>
+  <Fragment slot="description">
+    Peer-reviewed papers and preprints.
+    {ggScholarUrl && (
+        <>
+          Full list on{" "}
+          <a href={ggScholarUrl} target="_blank" rel="noopener noreferrer" class="publication-scholar-link">Google Scholar</a>.
+        </>
+      )}
+  </Fragment>
+
+  {years.length > 0 ? (
+      years.map((year) => (
+        <Section title={year.toString()}>
+          <CardGroup>
+            {publicationsByYear[year].map((pub: ProcessedPublication) => (
+              <PubCard pub={pub} />
+            ))}
+          </CardGroup>
+        </Section>
+      ))
+    ) : (
+      <p class="empty-state">No publications yet.</p>
+    )}
+</CommonLayout>
+
+<style>
+  .empty-state {
+    color: var(--muted-foreground);
+  }
+
+  .publication-scholar-link {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .empty-state {
+    padding-block: var(--space-2xl);
+    text-align: center;
+  }
+</style>

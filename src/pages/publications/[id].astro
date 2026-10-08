@@ -1,0 +1,140 @@
+---
+import type { GetStaticPaths } from "astro"
+import { getCollection, render } from "astro:content"
+
+import { PUB_CONFIG } from "@site-config"
+import { loadPublicationEntries } from "@/lib/publications/loader"
+import { getPublicationData } from "@/lib/publications/utils"
+import CommonLayout from "@/layouts/CommonLayout.astro"
+import Button from "@/components/base/Button.astro"
+import CopyButton from "@/components/base/CopyButton.astro"
+import Icon from "@/components/base/Icon.astro"
+import Link from "@/components/base/Link.astro"
+import TaxonomyChip from "@/components/base/TaxonomyChip.astro"
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection("publications")
+  const publications = await loadPublicationEntries()
+  return entries.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      pub: getPublicationData(
+        publications.find((p) => p.id === entry.id)!,
+        PUB_CONFIG,
+      ),
+    },
+  }))
+}) satisfies GetStaticPaths
+
+const { entry, pub } = Astro.props
+const { Content } = await render(entry)
+const { data } = entry
+
+const links = [
+  ...pub.links,
+  data.doi && { href: data.doi, icon: "academicons:doi", label: "DOI" },
+  data.venueUrl && {
+    href: data.venueUrl,
+    icon: "mingcute:location-line",
+    label: "Venue",
+  },
+].filter(Boolean) as { href: string; icon: string; label: string }[]
+
+const authors = [
+  pub.authorData.displayFirstAuthors.replace(/,$/, ""),
+  pub.authorData.hiddenAuthors,
+  pub.authorData.displayLastAuthors,
+]
+  .filter(Boolean)
+  .join(", ")
+---
+
+<CommonLayout
+  title={data.title}
+  description={data.reference ?? data.venue}
+  breadcrumbs={[
+    { label: "Publications", href: "/publications", icon: "research" },
+    { label: `${data.venue} ${data.date.getFullYear()}` },
+  ]}
+  image={data.image}
+>
+  <p class="pub-authors" set:html={authors} />
+
+  <div class="pub-links">
+    {links.map(({ href, icon, label }) => (
+        <Button href={href} external variant="accent-outline">
+          <Icon name={icon} />
+          <span>{label}</span>
+        </Button>
+      ))}
+    {pub.bibtex && (
+        <CopyButton
+          text={pub.bibtex}
+          label="BibTeX"
+          title={`Copy BibTeX for “${data.title}”`}
+          variant="accent-outline"
+        />
+      )}
+  </div>
+
+  {data.image && (
+      <figure class="pub-figure">
+        <img src={data.image} alt={`Visual summary for “${data.title}”`} />
+      </figure>
+    )}
+
+  <h2>Abstract</h2>
+  <Content />
+
+  {pub.keywords && pub.keywords.length > 0 && (
+      <div class="pub-tags">
+        {pub.keywords.map((keyword: string) => (
+            <TaxonomyChip label={keyword} static />
+          ))}
+      </div>
+    )}
+
+  <p class="pub-back">
+    <Link href="/publications" underline>← All publications</Link>
+  </p>
+</CommonLayout>
+
+<style>
+  .pub-authors {
+    margin-block-end: var(--space-3xs);
+  }
+
+  .pub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin-block: var(--space-s);
+  }
+
+  .pub-figure {
+    margin-inline: 0;
+    padding: var(--space-s);
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+
+    img {
+      display: block;
+      max-inline-size: 100%;
+      max-block-size: 28rem;
+      margin-inline: auto;
+      border-radius: var(--radius-md);
+    }
+  }
+
+  .pub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-m);
+  }
+
+  .pub-back {
+    margin-block-start: var(--space-l);
+  }
+</style>

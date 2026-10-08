@@ -1,0 +1,578 @@
+---
+import { getProjectsByStatus } from "@/lib/projects"
+import CommonLayout from "@/layouts/CommonLayout.astro"
+import Icon from "@/components/base/Icon.astro"
+import Link from "@/components/base/Link.astro"
+import Section from "@/components/layout/Section.astro"
+
+const groups = await getProjectsByStatus()
+const projects = groups.flatMap((group) => group.projects)
+
+/** Card icon, picked by a project's first tag */
+const TAG_ICONS: Record<string, string> = {
+  "Autonomous Driving": "mingcute:car-line",
+  "Computer Vision": "mingcute:eye-2-line",
+  "Web Development": "mingcute:globe-2-line",
+  "Developer Tools": "mingcute:terminal-box-line",
+}
+
+const totals = [
+  { label: "repositories", value: String(projects.length) },
+  { label: "GitHub stars", key: "stars" },
+  { label: "forks", key: "forks" },
+  {
+    label: "PyPI packages",
+    value: String(projects.filter((p) => p.data.pypi).length),
+  },
+]
+
+/** "Title of the paper (WACV '24)" -> "WACV '24" */
+function paperVenue(paper: string) {
+  return paper.match(/\(([^)]+)\)\s*$/)?.[1] ?? "Paper"
+}
+---
+
+<CommonLayout
+  title="Projects"
+  description="Open-source code from my papers, plus tools and templates I maintain."
+  breadcrumbs={[{ label: "Projects", icon: "tool" }]}
+  prose={false}
+  celestial
+>
+  <dl class="project-totals">
+    {totals.map(({ label, value, key }) => (
+        <div class="project-total" data-gh-total={key} hidden={!value}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+  </dl>
+
+  {groups.map(({ title, projects }) => (
+      <Section title={title}>
+        <div class="project-grid">
+          {projects.map(({ data, repoUrl, descriptionHtml, badges }) => (
+              <article class="project-card" data-repo={data.repo}>
+                <header class="project-head">
+                  <span class="project-icon" aria-hidden="true">
+                    <Icon name={TAG_ICONS[data.tags[0]]} />
+                  </span>
+                  <span class="project-counts" data-gh-counts hidden>
+                    <span title="Stars">
+                      <Icon name="mingcute:star-line" />
+                      <span data-gh-stars></span>
+                      <span class="sr-only">stars</span>
+                    </span>
+                    <span title="Forks">
+                      <Icon name="mingcute:git-branch-line" />
+                      <span data-gh-forks></span>
+                      <span class="sr-only">forks</span>
+                    </span>
+                  </span>
+                </header>
+
+                <h3 class="project-title">
+                  <Link href={repoUrl} external class="project-title-link">
+                    {data.title}
+                  </Link>
+                </h3>
+                <p class="project-repo">{data.repo}</p>
+
+                <p class="project-description" set:html={descriptionHtml} />
+
+                <ul class="project-topics" aria-label="Topics">
+                  {data.tags.map((tag) => <li>{tag}</li>)}
+                </ul>
+
+                {(data.paper || badges.length > 0) && (
+                    <div class="project-tags">
+                      {data.paper && (
+                          <span class="project-paper" title={data.paper}>
+                            <Icon name="mingcute:paper-line" />
+                            {paperVenue(data.paper)}
+                          </span>
+                        )}
+                      {badges.map(({ label, src, href }) => (
+                          <a href={href} target="_blank" rel="noopener noreferrer" class="project-badge">
+                            <img src={src} alt={label} height="20" loading="lazy" />
+                          </a>
+                        ))}
+                    </div>
+                  )}
+
+                <footer class="project-foot">
+                  <span class="project-meta">
+                    <span class="project-language" data-gh-language hidden>
+                      <span class="project-language-dot"></span>
+                      <span data-gh-language-name></span>
+                    </span>
+                    <span data-gh-updated hidden></span>
+                    <span data-gh-archived hidden>Archived</span>
+                  </span>
+                  <span class="project-actions">
+                    <Link href={repoUrl} external class="project-action" aria-label={`${data.title} on GitHub`} title="GitHub">
+                      <Icon name="mingcute:github-line" />
+                    </Link>
+                    {data.url && (
+                        <Link href={data.url} external class="project-action" aria-label={`${data.title} website`} title="Website">
+                          <Icon name="mingcute:globe-2-line" />
+                        </Link>
+                      )}
+                    {data.colab && (
+                        <Link href={data.colab} external class="project-action" aria-label={`${data.title} in Google Colab`} title="Open in Colab">
+                          <Icon name="mingcute:play-circle-line" />
+                        </Link>
+                      )}
+                  </span>
+                </footer>
+              </article>
+            ))}
+        </div>
+      </Section>
+    ))}
+
+  <p class="project-note">
+    Stars and activity are loaded live from GitHub; CI and download badges are live too.
+  </p>
+</CommonLayout>
+
+<script>
+  /**
+   * Live GitHub stats, fetched by the visitor's browser: one request per
+   * repository owner, cached in localStorage for an hour. If GitHub is
+   * unreachable or rate-limited, the stats simply stay hidden.
+   */
+  interface GithubRepo {
+    name: string
+    stargazers_count: number
+    forks_count: number
+    language: string | null
+    pushed_at: string | null
+    archived: boolean
+  }
+
+  const CACHE_TTL_MS = 60 * 60 * 1000
+
+  // GitHub's linguist colors for the languages used in these repositories
+  const LANGUAGE_COLORS: Record<string, string> = {
+    Python: "#3572A5",
+    "Jupyter Notebook": "#DA5B0B",
+    JavaScript: "#f1e05a",
+    TypeScript: "#3178c6",
+    HTML: "#e34c26",
+    CSS: "#563d7c",
+    Shell: "#89e051",
+    AutoHotkey: "#6594b9",
+    TeX: "#3D6117",
+    Dockerfile: "#384d54",
+  }
+
+  const compact = new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  })
+  const monthYear = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+  })
+
+  async function fetchOwnerRepos(owner: string): Promise<GithubRepo[]> {
+    const key = `gh-repos:${owner}`
+    try {
+      const cached = JSON.parse(localStorage.getItem(key) ?? "null")
+      if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+        return cached.repos
+      }
+    } catch {
+      // Storage unavailable (private mode, blocked): fetch without caching
+    }
+
+    const response = await fetch(
+      `https://api.github.com/users/${owner}/repos?per_page=100&type=owner`,
+      { headers: { Accept: "application/vnd.github+json" } },
+    )
+    if (!response.ok) throw new Error(`GitHub API ${response.status}`)
+    const repos: GithubRepo[] = (await response.json()).map(
+      ({ name, stargazers_count, forks_count, language, pushed_at, archived }: GithubRepo) => ({
+        name,
+        stargazers_count,
+        forks_count,
+        language,
+        pushed_at,
+        archived,
+      }),
+    )
+    try {
+      localStorage.setItem(key, JSON.stringify({ fetchedAt: Date.now(), repos }))
+    } catch {
+      // Ignore quota or storage errors
+    }
+    return repos
+  }
+
+  function show(card: Element, selector: string, text?: string) {
+    const element = card.querySelector<HTMLElement>(selector)
+    if (!element) return
+    if (text !== undefined) element.textContent = text
+    element.hidden = false
+  }
+
+  async function loadGithubStats() {
+    const cards = [...document.querySelectorAll<HTMLElement>(".project-card[data-repo]")]
+    if (cards.length === 0 || cards[0].dataset.statsLoaded) return
+    cards[0].dataset.statsLoaded = "true"
+
+    const owners = [...new Set(cards.map((card) => card.dataset.repo!.split("/")[0]))]
+    const results = await Promise.allSettled(owners.map(fetchOwnerRepos))
+    const repos = new Map<string, GithubRepo>()
+    results.forEach((result, index) => {
+      if (result.status !== "fulfilled") return
+      for (const repo of result.value) {
+        repos.set(`${owners[index]}/${repo.name}`.toLowerCase(), repo)
+      }
+    })
+
+    // Large organisations have more repos than one page lists: fetch those directly
+    const missing = cards
+      .map((card) => card.dataset.repo!)
+      .filter((repo) => !repos.has(repo.toLowerCase()))
+    await Promise.allSettled(
+      missing.map(async (full) => {
+        const key = `gh-repo:${full}`
+        try {
+          const cached = JSON.parse(localStorage.getItem(key) ?? "null")
+          if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+            repos.set(full.toLowerCase(), cached.repo)
+            return
+          }
+        } catch {
+          // Storage unavailable: fetch without caching
+        }
+        const response = await fetch(`https://api.github.com/repos/${full}`, {
+          headers: { Accept: "application/vnd.github+json" },
+        })
+        if (!response.ok) return
+        const { name, stargazers_count, forks_count, language, pushed_at, archived } =
+          await response.json()
+        const repo = { name, stargazers_count, forks_count, language, pushed_at, archived }
+        repos.set(full.toLowerCase(), repo)
+        try {
+          localStorage.setItem(key, JSON.stringify({ fetchedAt: Date.now(), repo }))
+        } catch {
+          // Ignore quota or storage errors
+        }
+      }),
+    )
+    if (repos.size === 0) return
+
+    let stars = 0
+    let forks = 0
+    for (const card of cards) {
+      const repo = repos.get(card.dataset.repo!.toLowerCase())
+      if (!repo) continue
+      stars += repo.stargazers_count
+      forks += repo.forks_count
+
+      show(card, "[data-gh-stars]", compact.format(repo.stargazers_count))
+      show(card, "[data-gh-forks]", compact.format(repo.forks_count))
+      show(card, "[data-gh-counts]")
+      if (repo.language) {
+        show(card, "[data-gh-language-name]", repo.language)
+        card
+          .querySelector<HTMLElement>(".project-language-dot")
+          ?.style.setProperty(
+            "background",
+            LANGUAGE_COLORS[repo.language] ?? "var(--muted-foreground)",
+          )
+        show(card, "[data-gh-language]")
+      }
+      if (repo.pushed_at) {
+        show(card, "[data-gh-updated]", `Updated ${monthYear.format(new Date(repo.pushed_at))}`)
+      }
+      if (repo.archived) show(card, "[data-gh-archived]")
+    }
+
+    for (const [key, value] of [["stars", stars], ["forks", forks]] as const) {
+      const total = document.querySelector<HTMLElement>(`[data-gh-total="${key}"]`)
+      if (!total) continue
+      total.querySelector("dd")!.textContent = compact.format(value)
+      total.hidden = false
+    }
+  }
+
+  document.addEventListener("astro:page-load", loadGithubStats)
+  loadGithubStats()
+</script>
+
+<style>
+  .project-totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-2xs);
+    margin: 0 0 var(--space-m);
+  }
+
+  .project-total {
+    padding: var(--space-xs) var(--space-s);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background:
+      linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--primary) 8%, transparent),
+        transparent 70%
+      ),
+      var(--background);
+
+    dt {
+      color: var(--muted-foreground);
+      font-size: var(--step--2);
+    }
+
+    dd {
+      margin: 0;
+      color: var(--foreground);
+      font-size: var(--step-2);
+      font-weight: var(--font-weight-semibold);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-s);
+  }
+
+  .project-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding: var(--space-s);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--background);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent);
+    transition:
+      border-color var(--motion-duration) var(--motion-ease),
+      box-shadow var(--motion-duration) var(--motion-ease),
+      transform var(--motion-duration) var(--motion-ease);
+  }
+
+  .project-card:hover {
+    border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+    box-shadow: 0 0.75rem 2rem -1rem
+      color-mix(in oklab, var(--primary) 35%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .project-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .project-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: var(--primary-foreground);
+    font-size: 1.15rem;
+  }
+
+  .project-counts {
+    display: flex;
+    gap: var(--space-xs);
+    color: var(--muted-foreground);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3xs);
+    }
+  }
+
+  .project-title {
+    margin: var(--space-3xs) 0 0;
+    font-size: var(--step-1);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+  }
+
+  :global(.project-title-link) {
+    color: var(--foreground);
+    text-decoration: none;
+    background-image: none;
+  }
+
+  /* Make the whole card a click target for the repository */
+  :global(.project-title-link)::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    content: "";
+  }
+
+  .project-card:hover :global(.project-title-link) {
+    color: var(--primary);
+  }
+
+  .project-repo {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    overflow-wrap: anywhere;
+  }
+
+  .project-description {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--step--1);
+    line-height: 1.55;
+
+    :global(a),
+    :global(code) {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  .project-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 0.05rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      color: var(--muted-foreground);
+      font-size: var(--step--2);
+    }
+  }
+
+  .project-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3xs);
+  }
+
+  .project-paper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary);
+    font-size: var(--step--2);
+    font-weight: var(--font-weight-medium);
+    cursor: help;
+  }
+
+  .project-badge img {
+    display: block;
+    block-size: 20px;
+  }
+
+  .project-foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs);
+    line-height: 1.3;
+    margin-block-start: auto;
+    padding-block-start: var(--space-2xs);
+    border-block-start: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--step--2);
+  }
+
+  .project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    gap: var(--space-3xs) var(--space-xs);
+    font-size: var(--step--2);
+
+    > span {
+      white-space: nowrap;
+    }
+  }
+
+  .project-language {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+  }
+
+  .project-language-dot {
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border-radius: var(--radius-full);
+    background: var(--muted-foreground);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .project-actions {
+    display: flex;
+    flex: none;
+    gap: var(--space-3xs);
+  }
+
+  :global(.project-action) {
+    display: grid;
+    place-items: center;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+    border-radius: var(--radius-md);
+    color: var(--muted-foreground);
+    font-size: 1.05rem;
+    background-image: none;
+    transition:
+      background-color var(--motion-duration) var(--motion-ease),
+      color var(--motion-duration) var(--motion-ease);
+  }
+
+  :global(.project-action:hover) {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary);
+  }
+
+  .project-note {
+    margin-block-start: var(--space-l);
+    color: var(--muted-foreground);
+    font-size: var(--step--1);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card {
+      transition-duration: 0.01ms;
+    }
+
+    .project-card:hover {
+      transform: none;
+    }
+  }
+</style>
